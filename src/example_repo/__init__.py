@@ -105,7 +105,39 @@ def payment_chi_squared(df: pd.DataFrame) -> None:
     # Check for expected counts below 5
     print(f"\nCells with expected counts below 5: {(expected_table < 5).sum()}")
 
-# 
+def synthetic_clothing_accessories(p_accessories, p_clothing, noise=0, seed=40):
+    # creates random number generator 
+    # seed controls its starting state 
+    rng = np.random.default_rng(seed)
+
+    # Make 300 purchases for each group: 600 purchases total
+    # groups contains 600 values, a one dimensional array of length 600
+    groups = np.repeat(["Accessories", "Clothing"], 300)
+
+    # Give each purchase its group's card probability stated in the parameter
+    # probabilities is a one dimensional array of length 600
+    probabilities = np.repeat([p_accessories, p_clothing], 300)
+
+    # Generate payment decisions: True = card, False = cash
+    # length of groups is 600
+    # rng.random(len(groups)) generates 600 random decimals between 0 and 1 except 1
+    # is_card is a 1d array of length 600, true means card and false means cash
+    # is_card is a boolean array where each element is True if the corresponding random number is less than the corresponding probability, and False otherwise
+    is_card = rng.random(len(groups)) < probabilities
+
+    # Independently decide which payments to reverse
+    flip_payment = rng.random(len(groups)) < noise
+
+    # Reverse the selected payments
+    is_card[flip_payment] = ~is_card[flip_payment]
+
+    # Create a DataFrame with the generated data
+    # np.where(condition, x, y) returns an array with elements from x where the condition is True, and elements from y where the condition is False. In this case, it returns "Credit Card" where is_card is True, and "Cash" where is_card is False.
+    return pd.DataFrame({
+        "Group": groups,
+        "Payment Method": np.where(is_card, "Credit Card", "Cash")
+    })
+
 def make_synthetic_data(card_probabilities, n_per_item=100, seed=42):
     """Generate purchases using a card probability for each category."""
     # Create a random number generator with a fixed seed for reproducibility.
@@ -170,4 +202,12 @@ def main() -> None:
     #payment_chart(df)
     #percentages = payment_chart(df)
     #payment_percentages_plot(percentages)
-    payment_chi_squared(df)
+    equal_data = make_synthetic_data([0.5] * 6)
+    plot_synthetic_data(equal_data, "50/50 rule in every category")
+    unequal_data = make_synthetic_data([0.6] * 6)
+    plot_synthetic_data(unequal_data, "60% card rule in every category")
+    associated_data = make_synthetic_data(
+    [0.4, 0.4, 0.4, 0.8, 0.8, 0.8]
+    )
+    plot_synthetic_data(associated_data, "Card probability varies by category")
+    #payment_chi_squared(df)
